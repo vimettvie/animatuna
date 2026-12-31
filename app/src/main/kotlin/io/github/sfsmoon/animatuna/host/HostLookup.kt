@@ -24,6 +24,12 @@ class HostLookup(private val classLoader: ClassLoader) {
 
     fun field(field: HostField): Field = type(field.className).getDeclaredField(field.name).apply { isAccessible = true }
 
+    /** The parameter lists this build has for [member]'s name, to see why it was not found. */
+    fun candidates(member: Member): String = runCatching {
+        type(member.className).declaredMethods.filter { it.name == member.name }
+            .joinToString(" | ") { method -> method.parameterTypes.joinToString(",", "(", ")") { it.name } }
+    }.getOrElse { it.toString() }
+
     private fun find(member: Member): Executable {
         val owner = type(member.className)
         val parameters = member.parameters.map(::type).toTypedArray()

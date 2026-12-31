@@ -19,6 +19,14 @@ internal class DiagnosticTrace(private val hooks: Hooks, private val trace: Trac
 
     override fun install(lookup: HostLookup) {
         trace.write("trace on")
+        LauncherSymbols.all.forEach { member ->
+            runCatching { lookup.method(member) }.onFailure {
+                trace.write("missing ${member.className}.${member.signature}; has: ${lookup.candidates(member)}")
+            }
+        }
+        LauncherSymbols.fields.forEach { field ->
+            runCatching { lookup.field(field) }.onFailure { trace.write("missing field ${field.className}.${field.name}") }
+        }
         (LauncherSymbols.traced + LauncherSymbols.appLaunchAnimationStart + LauncherSymbols.recentsAnimationStart).forEach { member ->
             val method = runCatching { lookup.method(member) }.getOrElse {
                 trace.write("missing ${member.className}.${member.signature}")
